@@ -1,64 +1,246 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import React, { useEffect, useState } from 'react';
+import {
+  Search,
+  MapPin,
+  Building2,
+  Sparkles,
+  Send,
+  Loader2,
+} from 'lucide-react';
+
+interface Job {
+  id: string;
+  title: string;
+  company: string;
+  location: string;
+  salaryRange?: string;
+  description?: string;
+  redirectUrl: string;
+  semanticSimilarity?: number;
+  matchScore: number;
+}
+
+export default function FindJobsPage() {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [locationQuery, setLocationQuery] = useState('');
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    async function loadJobs() {
+      try {
+        setLoading(true);
+        setError('');
+
+        const response = await fetch('/api/match-jobs', {
+          method: 'GET',
+          cache: 'no-store',
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          throw new Error(
+            data.message || 'Failed to load matching jobs.'
+          );
+        }
+
+        setJobs(data.jobs || []);
+      } catch (err) {
+        console.error('Failed to load jobs:', err);
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Failed to load matching jobs.'
+        );
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadJobs();
+  }, []);
+
+  const filteredJobs = jobs.filter((job) => {
+    const search = searchQuery.toLowerCase();
+    const location = locationQuery.toLowerCase();
+
+    const matchesSearch =
+      !search ||
+      job.title.toLowerCase().includes(search) ||
+      job.company.toLowerCase().includes(search);
+
+    const matchesLocation =
+      !location ||
+      job.location.toLowerCase().includes(location);
+
+    return matchesSearch && matchesLocation;
+  });
+
+  function scoreColor(score: number) {
+    if (score >= 80) return 'text-emerald-400';
+    if (score >= 60) return 'text-amber-400';
+    if (score >= 40) return 'text-orange-400';
+    return 'text-slate-400';
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="min-h-screen bg-[#0B0F14] text-slate-100">
+      <header className="h-14 border-b border-slate-800/80 px-4 lg:px-8 flex items-center justify-between sticky top-0 bg-[#0B0F14]/95 backdrop-blur z-30">
+        <h1 className="text-base font-semibold">Find Jobs</h1>
+
+        <div className="h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center text-xs font-semibold text-emerald-400">
+          MP
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </header>
+
+      <main className="px-4 lg:px-8 py-6 max-w-4xl mx-auto space-y-6">
+
+        <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
+          <div className="flex flex-col md:flex-row gap-3">
+
+            <div className="flex-1 relative">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+
+              <input
+                type="text"
+                placeholder="Job title, keywords, or company..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-10 pr-4 py-2.5 bg-slate-950/80 border border-slate-800 rounded-lg text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500/60"
+              />
+            </div>
+
+            <div className="md:w-64 relative">
+              <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+
+              <input
+                type="text"
+                placeholder="Location or 'Remote'..."
+                value={locationQuery}
+                onChange={(e) => setLocationQuery(e.target.value)}
+                className="w-full pl-10 pr-4 py-2.5 bg-slate-950/80 border border-slate-800 rounded-lg text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500/60"
+              />
+            </div>
+
+          </div>
         </div>
+
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-slate-200">
+            Available Jobs
+          </h2>
+
+          {!loading && (
+            <span className="text-xs text-slate-500">
+              {filteredJobs.length} {filteredJobs.length === 1 ? 'match' : 'matches'}
+            </span>
+          )}
+        </div>
+
+        {loading ? (
+          <div className="bg-slate-900/40 border border-slate-800 rounded-xl p-10 flex flex-col items-center justify-center gap-3">
+            <Loader2 className="h-6 w-6 text-emerald-400 animate-spin" />
+            <p className="text-sm text-slate-400">
+              Finding jobs that match your profile...
+            </p>
+          </div>
+        ) : error ? (
+          <div className="bg-slate-900/40 border border-red-900/40 rounded-xl p-6 text-center">
+            <p className="text-sm text-red-400">{error}</p>
+          </div>
+        ) : filteredJobs.length === 0 ? (
+          <div className="bg-slate-900/40 border border-slate-800 rounded-xl p-8 text-center">
+            <p className="text-sm font-medium text-slate-300">
+              No matching jobs found
+            </p>
+
+            <p className="text-xs text-slate-500 mt-2">
+              Try changing your search or location.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3 pb-8">
+
+            {filteredJobs.map((job) => (
+              <div
+                key={job.id}
+                className="bg-slate-900/40 border border-slate-800 rounded-xl p-4 hover:border-slate-700 transition-colors"
+              >
+
+                <div className="flex items-start justify-between gap-4">
+
+                  <div className="min-w-0">
+
+                    <h3 className="text-sm font-semibold text-slate-100">
+                      {job.title}
+                    </h3>
+
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 mt-1.5">
+
+                      <span className="flex items-center gap-1">
+                        <Building2 className="h-3 w-3 text-slate-500" />
+                        {job.company}
+                      </span>
+
+                      <span className="flex items-center gap-1">
+                        <MapPin className="h-3 w-3 text-slate-500" />
+                        {job.location}
+                      </span>
+
+                    </div>
+
+                  </div>
+
+                  <div className="text-right shrink-0">
+
+                    <div
+                      className={`text-xl font-bold leading-none ${scoreColor(
+                        job.matchScore
+                      )}`}
+                    >
+                      {job.matchScore}%
+                    </div>
+
+                    <div className="text-[10px] text-slate-500 uppercase tracking-wide mt-1">
+                      match
+                    </div>
+
+                  </div>
+
+                </div>
+
+                <div className="mt-4 flex gap-2">
+
+                  <a
+                    href={job.redirectUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-semibold bg-slate-800 text-slate-200 rounded-lg px-3 py-2 hover:bg-slate-700 transition-colors flex items-center gap-1.5"
+                  >
+                    <Send className="h-3 w-3" />
+                    Apply with Original CV
+                  </a>
+
+                  <button
+                    type="button"
+                    className="text-xs font-semibold rounded-lg px-3 py-2 flex items-center gap-1.5 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/10 transition-colors"
+                  >
+                    <Sparkles className="h-3 w-3" />
+                    Revamp & Apply with AI
+                  </button>
+
+                </div>
+
+              </div>
+            ))}
+
+          </div>
+        )}
+
       </main>
     </div>
   );
