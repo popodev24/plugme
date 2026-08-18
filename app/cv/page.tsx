@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   FileText,
   UploadCloud,
@@ -9,34 +9,136 @@ import {
   AlertCircle,
   Zap,
   ArrowRight,
-  Trash2
+  Trash2,
+  Loader2,
 } from 'lucide-react';
 
+interface CvStatus {
+  hasCv: boolean;
+  fileName?: string;
+  isParsed?: boolean;
+  missingSections?: string[];
+}
+
 export default function MyCvPage() {
-  const [cvFile, setCvFile] = useState<{ name: string; size: string } | null>({
-    name: "Itumeleng's CV.pdf",
-    size: "1.2 MB",
-  });
+  const [status, setStatus] = useState<CvStatus | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [actionLoading, setActionLoading] = useState(false);
+  const [actionLabel, setActionLabel] = useState<string>('');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const sections = [
-    { name: 'Contact & Details', percent: 100, note: 'Complete' },
-    { name: 'Work Experience', percent: 100, note: 'Complete' },
-    { name: 'Skills & Tech Stack', percent: 60, note: 'Requirement short: add 2 more core technical skills to boost match score.' },
-  ];
+  async function loadStatus() {
+    try {
+      setLoading(true);
+      const res = await fetch('/api/cv/status');
+      const data = await res.json();
+      if (data.success) {
+        setStatus({
+          hasCv: data.hasCv,
+          fileName: data.fileName,
+          isParsed: data.isParsed,
+          missingSections: data.missingSections ?? [],
+        });
+      } else {
+        setStatus({ hasCv: false });
+      }
+    } catch {
+      setStatus({ hasCv: false });
+    } finally {
+      setLoading(false);
+    }
+  }
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  useEffect(() => {
+    loadStatus();
+  }, []);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setCvFile({
-        name: file.name,
-        size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
+    if (!file) return;
+
+    setActionLoading(true);
+    setErrorMessage(null);
+
+    try {
+      // Step 1: Upload
+      setActionLabel('Uploading your CV...');
+      const formData = new FormData();
+      formData.append('cv', file);
+
+      const uploadRes = await fetch('/api/cv/upload', {
+        method: 'POST',
+        body: formData,
       });
+
+      const uploadData = await uploadRes.json();
+
+      if (!uploadData.success) {
+        throw new Error(uploadData.error || uploadData.message || 'Upload failed.');
+      }
+
+      // Step 2: Parse (automatically, so the user never has to
+      // know this is a separate step)
+      setActionLabel('Analyzing your CV with AI...');
+      const parseRes = await fetch('/api/cv/parse', { method: 'POST' });
+      const parseData = await parseRes.json();
+
+      if (!parseData.success) {
+        // Upload succeeded but parsing failed - not fatal, the user
+        // still has a CV on file, just not yet analyzed. Show a
+        // softer message rather than a hard error.
+        setErrorMessage(
+          `Your CV was uploaded, but we couldn't analyze it yet: ${
+            parseData.error || 'Please try again in a moment.'
+          }`
+        );
+      }
+
+      await loadStatus();
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Upload failed.');
+    } finally {
+      setActionLoading(false);
+      setActionLabel('');
     }
   };
 
-  const handleRemoveCv = () => {
-    setCvFile(null);
+  const handleRemoveCv = async () => {
+    setActionLoading(true);
+    setActionLabel('Removing your CV...');
+    setErrorMessage(null);
+
+    try {
+      const res = await fetch('/api/cv/remove', { method: 'POST' });
+      const data = await res.json();
+
+      if (!data.success) {
+        throw new Error(data.error || 'Failed to remove CV.');
+      }
+
+      setStatus({ hasCv: false });
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Failed to remove CV.');
+    } finally {
+      setActionLoading(false);
+      setActionLabel('');
+    }
   };
+
+  const hasCv = status?.hasCv ?? false;
+  const isParsed = status?.isParsed ?? false;
+  const missingSections = status?.missingSections ?? [];
+
+  const sections = [
+    { name: 'Skills', missing: missingSections.includes('Skills') },
+    { name: 'Experience', missing: missingSections.includes('Experience') },
+    { name: 'Education', missing: missingSections.includes('Education') },
+  ];
+
+  const completePercent =
+    hasCv && isParsed
+      ? Math.round(((sections.length - missingSections.length) / sections.length) * 100)
+      : 0;
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#07090C] via-[#0A0E14] to-[#07090C] text-slate-100 font-sans pb-12">
@@ -48,8 +150,15 @@ export default function MyCvPage() {
       </header>
 
       <main className="px-4 lg:px-8 py-6 max-w-4xl mx-auto space-y-5">
+
+        {errorMessage && (
+          <div className="bg-red-950/40 border border-red-800/60 rounded-xl p-3 text-sm text-red-300">
+            {errorMessage}
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          
+
           {/* Card 1: CV Status / Upload / Replace / Remove */}
           <div className="bg-[#0B0E14]/80 border border-slate-800/80 rounded-2xl p-5 flex flex-col justify-between min-h-[220px] shadow-md">
             <div className="space-y-3">
@@ -59,25 +168,36 @@ export default function MyCvPage() {
 
               <div>
                 <h3 className="text-sm font-bold text-slate-100 truncate">
-                  {cvFile ? cvFile.name : 'No CV Uploaded'}
+                  {loading ? 'Checking...' : hasCv ? status?.fileName : 'No CV Uploaded'}
                 </h3>
                 <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                  {cvFile
-                    ? `${cvFile.size} · Used to calculate job matches & AI revamps`
+                  {actionLoading
+                    ? actionLabel
+                    : loading
+                    ? 'Loading your CV status...'
+                    : hasCv
+                    ? isParsed
+                      ? 'Used to calculate job matches & AI revamps'
+                      : 'Uploaded — not yet parsed'
                     : 'Upload your CV in PDF or DOCX format to get started.'}
                 </p>
               </div>
             </div>
 
             <div className="pt-3 border-t border-slate-800/60 flex items-center gap-2">
-              {cvFile ? (
+              {actionLoading ? (
+                <div className="flex-1 flex items-center justify-center gap-2 py-2">
+                  <Loader2 className="h-4 w-4 text-rose-400 animate-spin" />
+                  <span className="text-xs text-slate-400">{actionLabel}</span>
+                </div>
+              ) : hasCv ? (
                 <>
                   <label className="cursor-pointer flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 border border-slate-800">
                     <RefreshCw className="h-3.5 w-3.5 text-rose-400" />
                     <span>Replace CV</span>
                     <input
                       type="file"
-                      accept=".pdf,.doc,.docx"
+                      accept=".pdf,.docx"
                       onChange={handleFileChange}
                       className="hidden"
                     />
@@ -97,7 +217,7 @@ export default function MyCvPage() {
                   <span>Upload CV</span>
                   <input
                     type="file"
-                    accept=".pdf,.doc,.docx"
+                    accept=".pdf,.docx"
                     onChange={handleFileChange}
                     className="hidden"
                   />
@@ -112,13 +232,13 @@ export default function MyCvPage() {
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">CV Completeness</h3>
                 <span className="text-[11px] font-semibold text-rose-400 bg-rose-500/10 px-2.5 py-0.5 rounded-full border border-rose-500/20">
-                  {cvFile ? '86% Overall' : '0% Overall'}
+                  {completePercent}% Overall
                 </span>
               </div>
 
               <div className="space-y-3">
                 {sections.map((sec, i) => {
-                  const currentPercent = cvFile ? sec.percent : 0;
+                  const currentPercent = hasCv && isParsed ? (sec.missing ? 0 : 100) : 0;
                   return (
                     <div key={i} className="space-y-1">
                       <div className="flex justify-between items-center text-xs">
@@ -137,10 +257,10 @@ export default function MyCvPage() {
                         />
                       </div>
 
-                      {cvFile && currentPercent < 100 && (
+                      {hasCv && isParsed && currentPercent < 100 && (
                         <p className="text-[10px] text-amber-400/90 leading-tight flex items-start gap-1 pt-0.5">
                           <AlertCircle className="h-3 w-3 shrink-0 mt-0.5" />
-                          <span>{sec.note}</span>
+                          <span>Missing from your parsed CV.</span>
                         </p>
                       )}
                     </div>

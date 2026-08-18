@@ -1,7 +1,7 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useState } from 'react';
-import { X, Info, CheckCircle2, AlertCircle, XCircle, Lightbulb, Loader2 } from 'lucide-react';
+import { X, Info, CheckCircle2, AlertCircle, XCircle, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 export interface ScoreBreakdown {
@@ -31,7 +31,6 @@ interface ExplanationResponse {
   strongMatches: string[];
   partialMatches: string[];
   missingAreas: string[];
-  recommendations: string[];
   skillsAssessment: 'strong' | 'partial' | 'weak';
   experienceAssessment: 'strong' | 'partial' | 'weak';
   educationAssessment: 'strong' | 'partial' | 'weak';
@@ -41,6 +40,12 @@ interface MatchExplanationModalProps {
   job: Job;
   onClose: () => void;
   onApplyOriginal?: (job: Job) => void;
+}
+
+function strengthLabel(value: number): { label: string; color: string } {
+  if (value >= 70) return { label: 'Strong', color: 'bg-emerald-500' };
+  if (value >= 40) return { label: 'Moderate', color: 'bg-amber-500' };
+  return { label: 'Limited', color: 'bg-slate-500' };
 }
 
 export const MatchExplanationModal: React.FC<MatchExplanationModalProps> = ({
@@ -92,6 +97,12 @@ export const MatchExplanationModal: React.FC<MatchExplanationModalProps> = ({
 
   const bd = job.scoreBreakdown;
 
+  const roleRelevance = bd?.semanticScore !== undefined ? strengthLabel(bd.semanticScore) : null;
+  const skillsRelevance =
+    bd?.keywordOverlap !== undefined ? strengthLabel(bd.keywordOverlap) : null;
+  const technicalFit =
+    bd?.technicalOverlap !== undefined ? strengthLabel(bd.technicalOverlap) : null;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto">
       <div className="bg-zinc-900 border border-zinc-800 rounded-xl w-full max-w-2xl text-zinc-100 shadow-2xl overflow-hidden my-8">
@@ -116,50 +127,50 @@ export const MatchExplanationModal: React.FC<MatchExplanationModalProps> = ({
 
             {bd?.isTechnicalJob && !bd?.candidateHasTechnicalBackground ? (
               <div className="p-3 bg-red-950/30 border border-red-900/50 rounded-lg text-red-300 text-sm">
-                <span className="font-semibold">Career alignment penalty:</span> Profile does not currently show a technical background for this role.
+                <span className="font-semibold">Career alignment:</span> Your profile doesn't yet show a technical background typically expected for this role.
               </div>
             ) : null}
 
-            {bd?.semanticScore !== undefined && (
+            {roleRelevance && (
               <div>
                 <div className="flex justify-between text-xs mb-1 text-zinc-400">
-                  <span>Semantic relevance</span>
-                  <span className="font-mono text-zinc-200">{bd.semanticScore}%</span>
+                  <span>Role relevance</span>
+                  <span className="font-medium text-zinc-200">{roleRelevance.label}</span>
                 </div>
                 <div className="w-full bg-zinc-800 rounded-full h-2">
                   <div
-                    className="bg-blue-500 h-2 rounded-full"
-                    style={{ width: `${Math.min(100, Math.max(0, bd.semanticScore))}%` }}
+                    className={`${roleRelevance.color} h-2 rounded-full`}
+                    style={{ width: `${Math.min(100, Math.max(8, bd!.semanticScore))}%` }}
                   />
                 </div>
               </div>
             )}
 
-            {bd?.keywordOverlap !== undefined && (
+            {skillsRelevance && (
               <div>
                 <div className="flex justify-between text-xs mb-1 text-zinc-400">
-                  <span>Keyword overlap</span>
-                  <span className="font-mono text-zinc-200">{Math.round(bd.keywordOverlap)}%</span>
+                  <span>Skills relevance</span>
+                  <span className="font-medium text-zinc-200">{skillsRelevance.label}</span>
                 </div>
                 <div className="w-full bg-zinc-800 rounded-full h-2">
                   <div
-                    className="bg-emerald-500 h-2 rounded-full"
-                    style={{ width: `${Math.min(100, Math.max(0, bd.keywordOverlap))}%` }}
+                    className={`${skillsRelevance.color} h-2 rounded-full`}
+                    style={{ width: `${Math.min(100, Math.max(8, bd!.keywordOverlap!))}%` }}
                   />
                 </div>
               </div>
             )}
 
-            {bd?.technicalOverlap !== undefined && (
+            {technicalFit && (
               <div>
                 <div className="flex justify-between text-xs mb-1 text-zinc-400">
-                  <span>Technical overlap</span>
-                  <span className="font-mono text-zinc-200">{Math.round(bd.technicalOverlap)}%</span>
+                  <span>Technical fit</span>
+                  <span className="font-medium text-zinc-200">{technicalFit.label}</span>
                 </div>
                 <div className="w-full bg-zinc-800 rounded-full h-2">
                   <div
-                    className="bg-purple-500 h-2 rounded-full"
-                    style={{ width: `${Math.min(100, Math.max(0, bd.technicalOverlap))}%` }}
+                    className={`${technicalFit.color} h-2 rounded-full`}
+                    style={{ width: `${Math.min(100, Math.max(8, bd!.technicalOverlap!))}%` }}
                   />
                 </div>
               </div>
@@ -185,7 +196,7 @@ export const MatchExplanationModal: React.FC<MatchExplanationModalProps> = ({
               <div className="space-y-2">
                 <h4 className="text-sm font-semibold text-zinc-300 flex items-center gap-2">
                   <Info className="w-4 h-4 text-blue-400" />
-                  Score Reason
+                  Why this score
                 </h4>
                 <p className="text-sm text-zinc-300 bg-zinc-800/40 p-3 rounded-lg border border-zinc-800">
                   {data.scoreReason}
@@ -239,22 +250,6 @@ export const MatchExplanationModal: React.FC<MatchExplanationModalProps> = ({
                   </ul>
                 </div>
               )}
-
-              {data.recommendations?.length > 0 && (
-                <div className="space-y-2">
-                  <h4 className="text-sm font-semibold text-blue-400 flex items-center gap-2">
-                    <Lightbulb className="w-4 h-4" />
-                    How to Improve
-                  </h4>
-                  <ul className="space-y-1 bg-zinc-800/20 p-3 rounded-lg border border-zinc-800">
-                    {data.recommendations.map((item, idx) => (
-                      <li key={idx} className="text-xs text-zinc-300 list-disc list-inside">
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
             </>
           ) : null}
         </div>
@@ -264,7 +259,7 @@ export const MatchExplanationModal: React.FC<MatchExplanationModalProps> = ({
             onClick={() => onApplyOriginal?.(job)}
             className="px-4 py-2 text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-white rounded-lg transition"
           >
-            Apply with Original CV
+            View & Apply on Their Site
           </button>
           <button
             onClick={() => router.push('/cv')}
@@ -283,3 +278,4 @@ export const MatchExplanationModal: React.FC<MatchExplanationModalProps> = ({
     </div>
   );
 };
+

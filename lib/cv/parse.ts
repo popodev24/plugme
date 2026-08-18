@@ -1,6 +1,7 @@
 ﻿import 'server-only';
 import { GoogleGenAI, Type, Schema } from '@google/genai';
 import { createAuthServerClient } from '../auth/supabase-server';
+import { withGeminiConcurrencyLimit } from '../ai/gemini-concurrency';
 
 export interface ParsedCVSchema {
   summary: string;
@@ -74,17 +75,10 @@ const cvResponseSchema: Schema = {
 const PRIMARY_MODEL = 'gemini-3.5-flash';
 const FALLBACK_MODEL = 'gemini-3.5-flash-lite';
 
-/**
- * Sleeps for a given number of milliseconds.
- */
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/**
- * Races a promise against a timeout. Rejects with a timeout error if the
- * promise doesn't resolve in time.
- */
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
@@ -109,15 +103,12 @@ function isOverloadOrTimeoutError(error: unknown): boolean {
     message.includes('503') ||
     message.includes('UNAVAILABLE') ||
     message.includes('high demand') ||
+    message.includes('429') ||
+    message.includes('QuotaFailure') ||
     message.includes('timed out')
   );
 }
 
-/**
- * Calls Gemini's generateContent with retry-with-backoff for transient
- * 503 "model overloaded" errors, and a per-attempt timeout so a hung
- * request fails fast instead of blocking indefinitely.
- */
 async function callGeminiWithRetry(
   ai: GoogleGenAI,
   params: Parameters<GoogleGenAI['models']['generateContent']>[0],
@@ -138,9 +129,9 @@ async function callGeminiWithRetry(
         throw error;
       }
 
-      const delayMs = 1000 * Math.pow(2, attempt); // 1s, 2s, 4s
+      const delayMs = 1000 * Math.pow(2, attempt);
       console.warn(
-        `${params.model} ${isTimeout ? 'timed out' : 'overloaded'} (attempt ${attempt + 1}/${maxRetries + 1}), retrying in ${delayMs}ms...`
+        `${params.model} ${isTimeout ? 'timed out' : 'overloaded/rate-limited'} (attempt ${attempt + 1}/${maxRetries + 1}), retrying in ${delayMs}ms...`
       );
       await sleep(delayMs);
     }
@@ -149,12 +140,6 @@ async function callGeminiWithRetry(
   throw lastError;
 }
 
-/**
- * Sends raw CV text to Gemini to extract structured JSON data.
- * Tries the primary model first (with retries); if it's still overloaded
- * or timing out after all retries, falls back once to a lighter model
- * rather than failing outright.
- */
 export async function parseMasterCVWithGemini(rawText: string): Promise<ParsedCVSchema> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
@@ -189,30 +174,31 @@ ${rawText}`;
     },
   };
 
-  let response;
-  try {
-    response = await callGeminiWithRetry(ai, { model: PRIMARY_MODEL, ...baseParams });
-  } catch (primaryError: unknown) {
-    if (!isOverloadOrTimeoutError(primaryError)) {
-      throw primaryError;
-    }
-
-    console.warn(
-      `${PRIMARY_MODEL} exhausted retries due to overload/timeout — falling back to ${FALLBACK_MODEL}...`
-    );
-
+  const response = await withGeminiConcurrencyLimit(async () => {
     try {
-      response = await callGeminiWithRetry(ai, { model: FALLBACK_MODEL, ...baseParams });
-    } catch (fallbackError: unknown) {
-      throw new Error(
-        `Both ${PRIMARY_MODEL} and ${FALLBACK_MODEL} failed. Primary error: ${
-          primaryError instanceof Error ? primaryError.message : String(primaryError)
-        }. Fallback error: ${
-          fallbackError instanceof Error ? fallbackError.message : String(fallbackError)
-        }`
+      return await callGeminiWithRetry(ai, { model: PRIMARY_MODEL, ...baseParams });
+    } catch (primaryError: unknown) {
+      if (!isOverloadOrTimeoutError(primaryError)) {
+        throw primaryError;
+      }
+
+      console.warn(
+        `${PRIMARY_MODEL} exhausted retries due to overload/timeout/rate-limit — falling back to ${FALLBACK_MODEL}...`
       );
+
+      try {
+        return await callGeminiWithRetry(ai, { model: FALLBACK_MODEL, ...baseParams });
+      } catch (fallbackError: unknown) {
+        throw new Error(
+          `Both ${PRIMARY_MODEL} and ${FALLBACK_MODEL} failed. Primary error: ${
+            primaryError instanceof Error ? primaryError.message : String(primaryError)
+          }. Fallback error: ${
+            fallbackError instanceof Error ? fallbackError.message : String(fallbackError)
+          }`
+        );
+      }
     }
-  }
+  });
 
   const responseText = response.text;
   if (!responseText) {
@@ -230,7 +216,6 @@ ${rawText}`;
 export async function processAndSaveCandidateProfile() {
   const supabase = await createAuthServerClient();
 
-  // 1. Authenticate user session
   const {
     data: { user },
     error: authError,
@@ -243,7 +228,6 @@ export async function processAndSaveCandidateProfile() {
     };
   }
 
-  // 2. Retrieve master CV record for the user
   const { data: masterCv, error: cvError } = await supabase
     .from('master_cvs')
     .select('raw_text')
@@ -264,7 +248,6 @@ export async function processAndSaveCandidateProfile() {
     };
   }
 
-  // 3. Extract structured profile using Gemini
   let structuredProfile: ParsedCVSchema;
   try {
     structuredProfile = await parseMasterCVWithGemini(masterCv.raw_text);
@@ -279,7 +262,6 @@ export async function processAndSaveCandidateProfile() {
     };
   }
 
-  // 4. Upsert into public.candidate_profiles
   const { data: profileRecord, error: upsertError } = await supabase
     .from('candidate_profiles')
     .upsert(
@@ -306,7 +288,6 @@ export async function processAndSaveCandidateProfile() {
     };
   }
 
-  // 5. Update master_cvs table (mark is_parsed = true)
   const { error: updateCvError } = await supabase
     .from('master_cvs')
     .update({
@@ -316,7 +297,6 @@ export async function processAndSaveCandidateProfile() {
     .eq('user_id', user.id);
 
   if (updateCvError) {
-    // Non-fatal error log warning, profile record was already saved
     console.warn('Failed to update master_cvs is_parsed flag:', updateCvError.message);
   }
 

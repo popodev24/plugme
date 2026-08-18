@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useState } from 'react';
 import {
@@ -8,7 +8,9 @@ import {
   Sparkles,
   Send,
   Loader2,
+  Info,
 } from 'lucide-react';
+import { MatchExplanationModal, ScoreBreakdown } from '@/components/MatchExplanationModal';
 
 interface Job {
   id: string;
@@ -20,6 +22,7 @@ interface Job {
   redirectUrl: string;
   semanticSimilarity?: number;
   matchScore: number;
+  scoreBreakdown?: ScoreBreakdown;
 }
 
 export default function FindJobsPage() {
@@ -28,6 +31,7 @@ export default function FindJobsPage() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [explanationJob, setExplanationJob] = useState<Job | null>(null);
 
   useEffect(() => {
     async function loadJobs() {
@@ -197,12 +201,23 @@ export default function FindJobsPage() {
 
                   <div className="text-right shrink-0">
 
-                    <div
-                      className={`text-xl font-bold leading-none ${scoreColor(
-                        job.matchScore
-                      )}`}
-                    >
-                      {job.matchScore}%
+                    <div className="flex items-center gap-1.5 justify-end">
+                      <div
+                        className={`text-xl font-bold leading-none ${scoreColor(
+                          job.matchScore
+                        )}`}
+                      >
+                        {job.matchScore}%
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setExplanationJob(job)}
+                        className="text-slate-500 hover:text-slate-300 transition-colors rounded-full p-0.5"
+                        aria-label={`Why ${job.matchScore}%?`}
+                      >
+                        <Info className="h-4 w-4" />
+                      </button>
                     </div>
 
                     <div className="text-[10px] text-slate-500 uppercase tracking-wide mt-1">
@@ -214,7 +229,6 @@ export default function FindJobsPage() {
                 </div>
 
                 <div className="mt-4 flex gap-2">
-
                   <a
                     href={job.redirectUrl}
                     target="_blank"
@@ -222,7 +236,7 @@ export default function FindJobsPage() {
                     className="text-xs font-semibold bg-slate-800 text-slate-200 rounded-lg px-3 py-2 hover:bg-slate-700 transition-colors flex items-center gap-1.5"
                   >
                     <Send className="h-3 w-3" />
-                    Apply with Original CV
+                    View & Apply on Their Site
                   </a>
 
                   <button
@@ -242,6 +256,17 @@ export default function FindJobsPage() {
         )}
 
       </main>
+
+      {explanationJob && (
+        <MatchExplanationModal
+          job={explanationJob}
+          onClose={() => setExplanationJob(null)}
+          onApplyOriginal={() => {
+            if (explanationJob) window.open(explanationJob.redirectUrl, '_blank', 'noopener,noreferrer');
+          }}
+        />
+      )}
     </div>
   );
 }
+
