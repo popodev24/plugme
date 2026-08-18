@@ -70,23 +70,18 @@ export default function MyCvPage() {
         method: 'POST',
         body: formData,
       });
-
       const uploadData = await uploadRes.json();
 
       if (!uploadData.success) {
         throw new Error(uploadData.error || uploadData.message || 'Upload failed.');
       }
 
-      // Step 2: Parse (automatically, so the user never has to
-      // know this is a separate step)
+      // Step 2: Parse automatically
       setActionLabel('Analyzing your CV with AI...');
       const parseRes = await fetch('/api/cv/parse', { method: 'POST' });
       const parseData = await parseRes.json();
 
       if (!parseData.success) {
-        // Upload succeeded but parsing failed - not fatal, the user
-        // still has a CV on file, just not yet analyzed. Show a
-        // softer message rather than a hard error.
         setErrorMessage(
           `Your CV was uploaded, but we couldn't analyze it yet: ${
             parseData.error || 'Please try again in a moment.'
@@ -150,7 +145,6 @@ export default function MyCvPage() {
       </header>
 
       <main className="px-4 lg:px-8 py-6 max-w-4xl mx-auto space-y-5">
-
         {errorMessage && (
           <div className="bg-red-950/40 border border-red-800/60 rounded-xl p-3 text-sm text-red-300">
             {errorMessage}
@@ -158,7 +152,6 @@ export default function MyCvPage() {
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-
           {/* Card 1: CV Status / Upload / Replace / Remove */}
           <div className="bg-[#0B0E14]/80 border border-slate-800/80 rounded-2xl p-5 flex flex-col justify-between min-h-[220px] shadow-md">
             <div className="space-y-3">
@@ -202,7 +195,6 @@ export default function MyCvPage() {
                       className="hidden"
                     />
                   </label>
-
                   <button
                     onClick={handleRemoveCv}
                     className="py-2 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 border border-rose-500/20"
@@ -247,7 +239,6 @@ export default function MyCvPage() {
                           {currentPercent}%
                         </span>
                       </div>
-
                       <div className="h-1.5 w-full bg-[#05070A] rounded-full overflow-hidden border border-slate-800">
                         <div
                           className={`h-full transition-all duration-500 rounded-full ${
@@ -256,7 +247,6 @@ export default function MyCvPage() {
                           style={{ width: `${currentPercent}%` }}
                         />
                       </div>
-
                       {hasCv && isParsed && currentPercent < 100 && (
                         <p className="text-[10px] text-amber-400/90 leading-tight flex items-start gap-1 pt-0.5">
                           <AlertCircle className="h-3 w-3 shrink-0 mt-0.5" />
@@ -283,16 +273,13 @@ export default function MyCvPage() {
                 <Sparkles className="h-3 w-3" />
                 <span>PlugMe Premium Engine</span>
               </div>
-
               <h2 className="text-lg md:text-xl font-bold text-slate-100">
                 Use our premium AI feature to make things easy for you
               </h2>
-
               <p className="text-xs text-slate-400 leading-relaxed">
                 Unlock automated CV revamping tailored to job descriptions, AI vector keyword matching, and targeted job searches with one click.
               </p>
             </div>
-
             <button className="shrink-0 text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white px-5 py-3 rounded-xl transition-colors flex items-center justify-center gap-2 shadow-lg shadow-rose-600/20">
               <Zap className="h-4 w-4" />
               <span>Revamp with AI</span>
