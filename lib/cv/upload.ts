@@ -1,6 +1,7 @@
 import 'server-only';
 import { createAuthServerClient } from '../auth/supabase-server';
 import { MasterCVRecord, UploadCVResult } from './types';
+import { CanvasFactory } from 'pdf-parse/worker';
 import { PDFParse } from 'pdf-parse';
 import mammoth from 'mammoth';
 
@@ -29,7 +30,7 @@ async function extractTextFromFile(file: File, buffer: Buffer): Promise<string> 
     fileName.endsWith('.docx');
 
   if (isPdf) {
-  const parser = new PDFParse({ data: buffer });
+  const parser = new PDFParse({ data: buffer, CanvasFactory });
   const result = await parser.getText();
   await parser.destroy();
 
