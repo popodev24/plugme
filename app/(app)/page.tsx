@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useEffect, useState } from 'react';
 import {
@@ -23,6 +23,23 @@ interface Job {
   semanticSimilarity?: number;
   matchScore: number;
   scoreBreakdown?: ScoreBreakdown;
+}
+
+async function logApplication(job: Job) {
+  try {
+    await fetch('/api/applications', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jobId: job.id,
+        jobTitle: job.title,
+        companyName: job.company,
+        redirectUrl: job.redirectUrl,
+      }),
+    });
+  } catch (err) {
+    console.error('Failed to log application:', err);
+  }
 }
 
 export default function FindJobsPage() {
@@ -228,12 +245,13 @@ export default function FindJobsPage() {
 
                 </div>
 
-                <div className="mt-4 flex gap-2">
+                <div className="mt-4 flex flex-col sm:flex-row gap-2">
                   <a
                     href={job.redirectUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs font-semibold bg-slate-800 text-slate-200 rounded-lg px-3 py-2 hover:bg-slate-700 transition-colors flex items-center gap-1.5"
+                    onClick={() => logApplication(job)}
+                    className="text-xs font-semibold bg-slate-800 text-slate-200 rounded-lg px-3 py-2 hover:bg-slate-700 transition-colors flex items-center justify-center gap-1.5"
                   >
                     <Send className="h-3 w-3" />
                     View & Apply on Their Site
@@ -241,7 +259,7 @@ export default function FindJobsPage() {
 
                   <button
                     type="button"
-                    className="text-xs font-semibold rounded-lg px-3 py-2 flex items-center gap-1.5 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/10 transition-colors"
+                    className="text-xs font-semibold rounded-lg px-3 py-2 flex items-center justify-center gap-1.5 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/10 transition-colors"
                   >
                     <Sparkles className="h-3 w-3" />
                     Revamp & Apply with AI
@@ -262,11 +280,13 @@ export default function FindJobsPage() {
           job={explanationJob}
           onClose={() => setExplanationJob(null)}
           onApplyOriginal={() => {
-            if (explanationJob) window.open(explanationJob.redirectUrl, '_blank', 'noopener,noreferrer');
+            if (explanationJob) {
+              logApplication(explanationJob);
+              window.open(explanationJob.redirectUrl, '_blank', 'noopener,noreferrer');
+            }
           }}
         />
       )}
     </div>
   );
 }
-

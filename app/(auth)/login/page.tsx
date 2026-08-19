@@ -1,15 +1,12 @@
-'use client';
+﻿'use client';
 
 import { createBrowserClient } from '@supabase/ssr';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { Sparkles } from 'lucide-react';
 
 export default function LoginPage() {
-  // 🔍 Temporary checks for environment variables:
-  console.log('SUPABASE URL:', process.env.NEXT_PUBLIC_SUPABASE_URL);
-  console.log('SUPABASE KEY EXISTS?:', !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
-
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -41,46 +38,58 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="mx-auto max-w-md p-6">
-      <h2 className="mb-4 text-2xl font-bold text-slate-900">Log In</h2>
-
-      {error && (
-        <div className="mb-4 rounded bg-red-50 p-3 text-sm text-red-700">
-          {error}
+    <div className="min-h-screen bg-[#07090C] text-slate-100 flex items-center justify-center p-6">
+      <div className="w-full max-w-md">
+        <div className="flex items-center gap-2.5 justify-center mb-8">
+          <div className="h-9 w-9 rounded-lg bg-rose-600 flex items-center justify-center shadow-lg shadow-rose-600/20">
+            <Sparkles className="h-4.5 w-4.5 text-white fill-white" />
+          </div>
+          <span className="font-bold text-xl text-slate-100 tracking-tight">PlugMe</span>
         </div>
-      )}
 
-      <form onSubmit={handleLogin} className="space-y-4">
-        <input
-          type="email"
-          placeholder="Email address"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          className="w-full rounded border p-2 text-slate-900"
-        />
-        <input
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          className="w-full rounded border p-2 text-slate-900"
-        />
-        <button
-          type="submit"
-          className="w-full rounded bg-orange-600 p-2 font-semibold text-white hover:bg-orange-700"
-        >
-          Log In
-        </button>
-      </form>
+        <div className="bg-[#0D121F] border border-slate-800 rounded-2xl p-6 shadow-xl">
+          <h2 className="mb-1 text-xl font-bold text-white">Welcome back</h2>
+          <p className="mb-5 text-sm text-slate-400">Log in to continue your job search.</p>
 
-      <p className="mt-4 text-center text-sm text-slate-600">
-        Don't have an account?{' '}
-        <Link href="/signup" className="font-semibold text-orange-600 hover:underline">
-          Sign up here
-        </Link>
-      </p>
+          {error && (
+            <div className="mb-4 rounded-xl bg-red-950/40 border border-red-800/60 p-3 text-sm text-red-300">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleLogin} className="space-y-3">
+            <input
+              type="email"
+              placeholder="Email address"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              className="w-full rounded-xl border border-slate-800 bg-[#05070A] p-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-rose-500/60 transition-colors"
+            />
+            <input
+              type="password"
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              className="w-full rounded-xl border border-slate-800 bg-[#05070A] p-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-rose-500/60 transition-colors"
+            />
+            <button
+              type="submit"
+              className="w-full rounded-xl bg-rose-600 hover:bg-rose-700 p-2.5 font-semibold text-sm text-white transition-colors shadow-lg shadow-rose-900/30"
+            >
+              Log In
+            </button>
+          </form>
+
+          <p className="mt-5 text-center text-sm text-slate-400">
+            Don&apos;t have an account?{' '}
+            <Link href="/signup" className="font-semibold text-rose-400 hover:text-rose-300">
+              Sign up here
+            </Link>
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

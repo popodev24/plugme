@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Briefcase, FileCheck, FileText, User, Sparkles } from 'lucide-react';
+import { LayoutDashboard, Briefcase, FileCheck, FileText, User, Sparkles, LogOut } from 'lucide-react';
 
 export default function Sidebar() {
   const pathname = usePathname();
@@ -54,14 +54,26 @@ export default function Sidebar() {
         </div>
       </div>
 
-      <div className="bg-[#0D1117] border border-slate-800/80 rounded-xl p-3.5 space-y-2">
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-400">
-          <Sparkles className="h-3.5 w-3.5" />
-          <span>Your AI career assistant</span>
+      <div className="space-y-3">
+        <div className="bg-[#0D1117] border border-slate-800/80 rounded-xl p-3.5 space-y-2">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-400">
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>Your AI career assistant</span>
+          </div>
+          <p className="text-[11px] text-slate-400 leading-snug">
+            Match with jobs, improve your CV and discover opportunities tailored to you.
+          </p>
         </div>
-        <p className="text-[11px] text-slate-400 leading-snug">
-          Match with jobs, improve your CV and discover opportunities tailored to you.
-        </p>
+
+        <form action="/auth/signout" method="POST">
+          <button
+            type="submit"
+            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-rose-400 hover:bg-slate-900/60 transition-all"
+          >
+            <LogOut className="h-4 w-4" />
+            <span>Sign Out</span>
+          </button>
+        </form>
       </div>
     </aside>
   );

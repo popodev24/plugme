@@ -1,4 +1,4 @@
-﻿import { NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { createAuthServerClient } from '@/lib/auth/supabase-server';
 import { createServerAdminClient } from '@/lib/db/supabase-server';
 import { GeminiService } from '@/lib/ai/gemini';
@@ -55,10 +55,10 @@ const TECHNICAL_TERMS = [
 
 const ADMIN_TERMS = [
   'admin', 'administrative', 'receptionist', 'clerk', 'clerical',
-  'office', 'scheduling', 'filing', 'data capture', 'data entry',
+  'office', 'scheduling', 'filing', 'data capture', 'dataentry',
   'correspondence', 'bookkeeping', 'payroll', 'invoicing', 'documentation',
   'coordinator', 'assistant', 'secretary', 'front desk', 'customer service',
-  'diary management', 'calendar', 'crm', 'excel', 'word', 'powerpoint',
+  'diary management', 'calendar', 'crm', 'excel', 'word','powerpoint',
   'microsoft office', 'general office', 'support staff',
 ];
 
@@ -90,11 +90,6 @@ function countTermMatches(text: string, terms: string[]): string[] {
   return terms.filter((term) => lowerText.includes(term));
 }
 
-/**
- * Determines whether a job posting is primarily technical or
- * administrative in nature, based on keyword presence in the
- * title + description.
- */
 function classifyJob(job: MatchedJob): {
   isTechnicalJob: boolean;
   isAdminJob: boolean;
@@ -110,11 +105,6 @@ function classifyJob(job: MatchedJob): {
   };
 }
 
-/**
- * Determines whether the candidate's profile shows a technical
- * or administrative background, based on keyword presence across
- * skills, summary, and experience.
- */
 function classifyCandidate(candidateText: string): {
   candidateHasTechnicalBackground: boolean;
   candidateHasAdminBackground: boolean;
@@ -128,12 +118,6 @@ function classifyCandidate(candidateText: string): {
   };
 }
 
-/**
- * General keyword overlap: counts how many distinct significant
- * words from the job description also appear in the candidate's
- * profile text. Used for jobs that are neither clearly technical
- * nor clearly administrative.
- */
 function calculateKeywordOverlap(
   candidateText: string,
   jobText: string
@@ -248,13 +232,49 @@ export async function GET() {
 
     if (userError || !user) {
       return NextResponse.json(
-        { success: false, message: 'You must be signed in to find matching jobs.' },
+        { success: false, message: 'You must be signed into find matching jobs.' },
         { status: 401 }
       );
     }
 
-    // 2. Load candidate profile
     const supabase = createServerAdminClient();
+
+    // 2. Require a real, parsed CV before matching at all
+    const { data: masterCv, error: masterCvError } = await supabase
+      .from('master_cvs')
+      .select('id, is_parsed')
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    if (masterCvError) {
+      console.error('Failed to load master CV:', masterCvError.message);
+      return NextResponse.json(
+        { success: false, message: 'Could not verify your CV status.', error: masterCvError.message },
+        { status: 500 }
+      );
+    }
+
+    if (!masterCv) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'Upload your CV before we can match you to jobs.',
+        },
+        { status: 400 }
+      );
+    }
+
+    if (!masterCv.is_parsed) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'Your CV is still being processed. Please try again shortly.',
+        },
+        { status: 400 }
+      );
+    }
+
+    // 3. Load candidate profile
     const { data: profile, error: profileError } = await supabase
       .from('candidate_profiles')
       .select('summary, skills, experience, education, certifications')
@@ -289,11 +309,11 @@ export async function GET() {
       );
     }
 
-    // 3. Generate candidate embedding
+    // 4. Generate candidate embedding
     const aiService = new GeminiService();
     const candidateEmbedding = await aiService.generateEmbedding(candidateText);
 
-    // 4. Retrieve semantically relevant jobs
+    // 5. Retrieve semantically relevant jobs
     const { data: matchedJobs, error: matchError } = await supabase.rpc('match_jobs', {
       query_embedding: candidateEmbedding,
       match_threshold: 0.20,
@@ -308,11 +328,11 @@ export async function GET() {
       );
     }
 
-    // 5. Classify candidate background once (same for every job)
+    // 6. Classify candidate background once (same for every job)
     const { candidateHasTechnicalBackground, candidateHasAdminBackground } =
       classifyCandidate(candidateText);
 
-    // 6. Score each job using the real scoring formulas
+    // 7. Score each job using the real scoring formulas
     const jobs = ((matchedJobs ?? []) as MatchedJob[])
       .map((job) => {
         const jobText = `${job.title}\n${job.description}`.toLowerCase();
@@ -352,7 +372,7 @@ export async function GET() {
       })
       .sort((a, b) => b.matchScore - a.matchScore);
 
-    // 7. Return results
+    // 8. Return results
     return NextResponse.json({ success: true, count: jobs.length, jobs }, { status: 200 });
   } catch (error: unknown) {
     const errorMessage =

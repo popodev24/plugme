@@ -65,7 +65,7 @@ export function FriendlyOpportunities() {
 
         <div className="mt-6 border-t border-slate-100 pt-4">
           <Link
-            href="/dashboard/applications"
+            href="/applications"
             className="group flex items-center gap-1 text-xs font-semibold text-orange-600 hover:text-orange-700"
           >
             <span>View applications</span>

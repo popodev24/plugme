@@ -16,3 +16,4 @@ export function createAuthBrowserClient() {
 
   return createBrowserClient(supabaseUrl, supabaseAnonKey);
 }
+export const createClient = createAuthBrowserClient;

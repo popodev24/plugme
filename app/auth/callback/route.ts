@@ -1,4 +1,4 @@
-import { createServerClient } from '@supabase/ssr';
+﻿import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
                 cookieStore.set(name, value, options)
               );
             } catch {
-              // Handled by middleware if server component
+              // Ignore
             }
           },
         },
@@ -36,6 +36,5 @@ export async function GET(request: Request) {
     }
   }
 
-  // Redirect to login with error if token exchange fails
-  return NextResponse.redirect(`${origin}/login?error=Could not confirm email`);
+  return NextResponse.redirect(`${origin}/login?error=Could%20not%20authenticate`);
 }

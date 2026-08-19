@@ -68,6 +68,7 @@ export const MatchExplanationModal: React.FC<MatchExplanationModalProps> = ({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+          prompt: `Explain match breakdown for ${job.title} at ${job.company} with score ${job.matchScore}%`,
             matchScore: job.matchScore,
             scoreBreakdown: job.scoreBreakdown,
           }),
@@ -278,4 +279,6 @@ export const MatchExplanationModal: React.FC<MatchExplanationModalProps> = ({
     </div>
   );
 };
+
+
 

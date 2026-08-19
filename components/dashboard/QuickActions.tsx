@@ -29,7 +29,7 @@ const ACTIONS = [
   {
     title: '📋 Applications',
     description: 'Track your applications',
-    href: '/dashboard/applications',
+    href: '/applications',
     icon: FolderKanban,
   },
 ];
