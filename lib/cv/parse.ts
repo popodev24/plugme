@@ -1,4 +1,4 @@
-﻿import 'server-only';
+import 'server-only';
 import { GoogleGenAI, Type, Schema } from '@google/genai';
 import { createAuthServerClient } from '../auth/supabase-server';
 import { withGeminiConcurrencyLimit } from '../ai/gemini-concurrency';
@@ -183,7 +183,7 @@ ${rawText}`;
       }
 
       console.warn(
-        `${PRIMARY_MODEL} exhausted retries due to overload/timeout/rate-limit — falling back to ${FALLBACK_MODEL}...`
+        `${PRIMARY_MODEL} exhausted retries due to overload/timeout/rate-limit - falling back to ${FALLBACK_MODEL}...`
       );
 
       try {
@@ -259,6 +259,19 @@ export async function processAndSaveCandidateProfile() {
     return {
       success: false,
       error: message,
+    };
+  }
+
+  const hasMeaningfulContent =
+    (structuredProfile.summary && structuredProfile.summary.trim().length > 0) ||
+    (structuredProfile.skills && structuredProfile.skills.length > 0) ||
+    (structuredProfile.experience && structuredProfile.experience.length > 0);
+
+  if (!hasMeaningfulContent) {
+    return {
+      success: false,
+      error:
+        'Could not extract any meaningful information from this CV. The file may be a scanned image, corrupted, or contain no readable text - please check the file and try again.',
     };
   }
 

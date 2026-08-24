@@ -66,6 +66,12 @@ function similarityToPercentage(similarity: number): number {
   return Math.min(Math.max(Math.round(similarity * 100), 0), 100);
 }
 
+function hasContent(value: unknown): boolean {
+  if (Array.isArray(value)) return value.length > 0;
+  if (value && typeof value === 'object') return Object.keys(value).length > 0;
+  return false;
+}
+
 function buildCandidateText(profile: CandidateProfile): string {
   const sections: string[] = [];
 
@@ -75,8 +81,8 @@ function buildCandidateText(profile: CandidateProfile): string {
     sections.push(profile.skills.filter(Boolean).join(', '));
   }
 
-  if (profile.experience) sections.push(JSON.stringify(profile.experience));
-  if (profile.education) sections.push(JSON.stringify(profile.education));
+  if (hasContent(profile.experience)) sections.push(JSON.stringify(profile.experience));
+  if (hasContent(profile.education)) sections.push(JSON.stringify(profile.education));
 
   if (profile.certifications && profile.certifications.length > 0) {
     sections.push(profile.certifications.filter(Boolean).join(', '));
