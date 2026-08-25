@@ -27,6 +27,7 @@ type MatchedJob = {
 export interface ScoreBreakdown {
   scoringMethod: string;
   semanticScore: number;
+  normalizedSemanticScore: number;
   keywordOverlap?: number;
   technicalOverlap?: number;
   matchingTechnicalTerms?: string[];
@@ -64,6 +65,19 @@ const ADMIN_TERMS = [
 
 function similarityToPercentage(similarity: number): number {
   return Math.min(Math.max(Math.round(similarity * 100), 0), 100);
+}
+
+// Raw cosine similarity between a CV and ANY job description tends to sit
+// around 0.60-0.67 regardless of actual relevance (embedding-space noise
+// floor for same-genre professional text). This stretches the score so
+// that noise-floor similarity reads near 0, and only genuinely higher
+// similarity counts. Calibrated from real observed data - adjust FLOOR/
+// CEILING as you gather more score distribution data over time.
+function normalizeSemanticScore(rawPercentage: number): number {
+  const FLOOR = 60;
+  const CEILING = 90;
+  const normalized = ((rawPercentage - FLOOR) / (CEILING - FLOOR)) * 100;
+  return Math.min(Math.max(Math.round(normalized), 0), 100);
 }
 
 function hasContent(value: unknown): boolean {
@@ -162,13 +176,16 @@ export function calculateRealisticScore(
   matchingTechnicalTerms: string[] = [],
   overlapCount: number = 0
 ): DetailedScoreResult {
+  const normalizedSemanticScore = normalizeSemanticScore(semanticScore);
+
   if (isTechnicalJob && !candidateHasTechnicalBackground) {
-    const score = Math.min(Math.round(semanticScore * 0.25), 20);
+    const score = Math.min(Math.round(normalizedSemanticScore * 0.25), 20);
     return {
       score,
       breakdown: {
         scoringMethod: 'Technical job without technical background',
         semanticScore,
+        normalizedSemanticScore,
         isTechnicalJob,
         isAdminJob,
         candidateHasTechnicalBackground,
@@ -178,12 +195,13 @@ export function calculateRealisticScore(
   }
 
   if (isAdminJob && candidateHasAdminBackground) {
-    const score = Math.min(100, Math.round(semanticScore * 0.65 + 25));
+    const score = Math.min(100, Math.round(normalizedSemanticScore * 0.65 + 25));
     return {
       score,
       breakdown: {
         scoringMethod: 'Administrative job with administrative background',
         semanticScore,
+        normalizedSemanticScore,
         isTechnicalJob,
         isAdminJob,
         candidateHasTechnicalBackground,
@@ -194,12 +212,13 @@ export function calculateRealisticScore(
 
   if (isTechnicalJob && candidateHasTechnicalBackground) {
     const technicalOverlap = Math.min(matchingTechnicalTerms.length / 5, 1) * 100;
-    const score = Math.min(100, Math.round(semanticScore * 0.60 + technicalOverlap * 0.40));
+    const score = Math.min(100, Math.round(normalizedSemanticScore * 0.60 + technicalOverlap * 0.40));
     return {
       score,
       breakdown: {
         scoringMethod: 'Technical job with technical background',
         semanticScore,
+        normalizedSemanticScore,
         technicalOverlap,
         matchingTechnicalTerms,
         isTechnicalJob,
@@ -211,12 +230,13 @@ export function calculateRealisticScore(
   }
 
   const keywordOverlap = Math.min(overlapCount / 12, 1) * 100;
-  const score = Math.min(100, Math.round(semanticScore * 0.65 + keywordOverlap * 0.35));
+  const score = Math.min(100, Math.round(normalizedSemanticScore * 0.40 + keywordOverlap * 0.60));
   return {
     score,
     breakdown: {
       scoringMethod: 'General job matching',
       semanticScore,
+      normalizedSemanticScore,
       keywordOverlap,
       overlapCount,
       isTechnicalJob,
