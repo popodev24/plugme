@@ -63,7 +63,7 @@ const ADMIN_TERMS = [
   'microsoft office', 'general office', 'support staff',
 ];
 
-function similarityToPercentage(similarity: number): number {
+export function similarityToPercentage(similarity: number): number {
   return Math.min(Math.max(Math.round(similarity * 100), 0), 100);
 }
 
@@ -73,7 +73,7 @@ function similarityToPercentage(similarity: number): number {
 // that noise-floor similarity reads near 0, and only genuinely higher
 // similarity counts. Calibrated from real observed data - adjust FLOOR/
 // CEILING as you gather more score distribution data over time.
-function normalizeSemanticScore(rawPercentage: number): number {
+export function normalizeSemanticScore(rawPercentage: number): number {
   const FLOOR = 60;
   const CEILING = 90;
   const normalized = ((rawPercentage - FLOOR) / (CEILING - FLOOR)) * 100;
@@ -86,7 +86,7 @@ function hasContent(value: unknown): boolean {
   return false;
 }
 
-function buildCandidateText(profile: CandidateProfile): string {
+export function buildCandidateText(profile: CandidateProfile): string {
   const sections: string[] = [];
 
   if (profile.summary?.trim()) sections.push(profile.summary.trim());
@@ -105,12 +105,12 @@ function buildCandidateText(profile: CandidateProfile): string {
   return sections.join('\n\n');
 }
 
-function countTermMatches(text: string, terms: string[]): string[] {
+export function countTermMatches(text: string, terms: string[]): string[] {
   const lowerText = text.toLowerCase();
   return terms.filter((term) => lowerText.includes(term));
 }
 
-function classifyJob(job: MatchedJob): {
+export function classifyJob(job: MatchedJob): {
   isTechnicalJob: boolean;
   isAdminJob: boolean;
 } {
@@ -125,7 +125,7 @@ function classifyJob(job: MatchedJob): {
   };
 }
 
-function classifyCandidate(candidateText: string): {
+export function classifyCandidate(candidateText: string): {
   candidateHasTechnicalBackground: boolean;
   candidateHasAdminBackground: boolean;
 } {
@@ -138,7 +138,7 @@ function classifyCandidate(candidateText: string): {
   };
 }
 
-function calculateKeywordOverlap(
+export function calculateKeywordOverlap(
   candidateText: string,
   jobText: string
 ): number {

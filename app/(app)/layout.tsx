@@ -5,8 +5,8 @@ export default function AppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return (
-    <div className="flex flex-col md:flex-row min-h-screen">
+  return (<div className="flex flex-col md:flex-row h-screen">
+    
       <Sidebar />
       <div className="flex-1 min-w-0 overflow-y-auto">
         {children}

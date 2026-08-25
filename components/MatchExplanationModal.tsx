@@ -110,7 +110,7 @@ export const MatchExplanationModal: React.FC<MatchExplanationModalProps> = ({
         <div className="flex items-center justify-between p-6 border-b border-zinc-800 bg-zinc-900/50">
           <div>
             <h2 className="text-2xl font-bold text-white">Why {job.matchScore}%?</h2>
-            <p className="text-xs text-zinc-400 mt-1">AI Match Explanation for {job.title} at {job.company}</p>
+            <p className="text-xs text-zinc-400 mt-1">   AI Match Explanation for {job.title}{job.company && job.company !== 'Unknown Company' ? ` at ${job.company}` : ''}</p>
           </div>
           <button
             onClick={onClose}

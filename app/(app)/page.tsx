@@ -11,6 +11,7 @@ import {
   Info,
 } from 'lucide-react';
 import { MatchExplanationModal, ScoreBreakdown } from '@/components/MatchExplanationModal';
+import { RevampModal } from '@/components/RevampModal';
 
 interface Job {
   id: string;
@@ -49,6 +50,7 @@ export default function FindJobsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [explanationJob, setExplanationJob] = useState<Job | null>(null);
+  const [revampJob, setRevampJob] = useState<Job | null>(null);
 
   useEffect(() => {
     async function loadJobs() {
@@ -202,10 +204,12 @@ export default function FindJobsPage() {
 
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 mt-1.5">
 
-                      <span className="flex items-center gap-1">
-                        <Building2 className="h-3 w-3 text-slate-500" />
-                        {job.company}
-                      </span>
+                      {job.company && job.company !== 'Unknown Company' && (
+                        <span className="flex items-center gap-1">
+                          <Building2 className="h-3 w-3 text-slate-500" />
+                          {job.company}
+                        </span>
+                      )}
 
                       <span className="flex items-center gap-1">
                         <MapPin className="h-3 w-3 text-slate-500" />
@@ -259,6 +263,7 @@ export default function FindJobsPage() {
 
                   <button
                     type="button"
+                    onClick={() => setRevampJob(job)}
                     className="text-xs font-semibold rounded-lg px-3 py-2 flex items-center justify-center gap-1.5 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/10 transition-colors"
                   >
                     <Sparkles className="h-3 w-3" />
@@ -285,6 +290,15 @@ export default function FindJobsPage() {
               window.open(explanationJob.redirectUrl, '_blank', 'noopener,noreferrer');
             }
           }}
+        />
+      )}
+
+      {revampJob && (
+        <RevampModal
+          jobId={revampJob.id}
+          jobTitle={revampJob.title}
+          company={revampJob.company}
+          onClose={() => setRevampJob(null)}
         />
       )}
     </div>
