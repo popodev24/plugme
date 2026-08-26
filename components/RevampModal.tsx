@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import React, { useEffect, useState } from 'react';
-import { X, Sparkles, Loader2, ArrowRight, Download } from 'lucide-react';
+import { X, Sparkles, Loader2, ArrowRight, Download, Lock } from 'lucide-react';
 import { pdf } from '@react-pdf/renderer';
 import { RevampedCvPdf, StructuredCv } from '@/components/cv/RevampedCvPdf';
 
@@ -32,6 +32,7 @@ interface RevampModalProps {
   jobTitle: string;
   company: string;
   onClose: () => void;
+  onDownloaded?: () => void;
 }
 
 function scoreColor(score: number) {
@@ -41,11 +42,13 @@ function scoreColor(score: number) {
   return 'text-slate-400';
 }
 
-export const RevampModal: React.FC<RevampModalProps> = ({ jobId, jobTitle, company, onClose }) => {
+export const RevampModal: React.FC<RevampModalProps> = ({ jobId, jobTitle, company, onClose, onDownloaded }) => {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<RevampData | null>(null);
   const [candidate, setCandidate] = useState<CandidateInfo | null>(null);
+  const [alreadyDownloaded, setAlreadyDownloaded] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [quotaExceeded, setQuotaExceeded] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
@@ -54,6 +57,7 @@ export const RevampModal: React.FC<RevampModalProps> = ({ jobId, jobTitle, compa
       try {
         setLoading(true);
         setErrorMessage(null);
+        setQuotaExceeded(false);
 
         const res = await fetch(`/api/revamp-cv/${jobId}`, {
           method: 'POST',
@@ -62,12 +66,19 @@ export const RevampModal: React.FC<RevampModalProps> = ({ jobId, jobTitle, compa
 
         const json = await res.json();
 
+        if (res.status === 403 && json.quotaExceeded) {
+          setQuotaExceeded(true);
+          setErrorMessage(json.message || 'You have used all your free AI CV revamps.');
+          return;
+        }
+
         if (!res.ok || !json.success) {
           throw new Error(json?.message || `Server error (${res.status})`);
         }
 
         setData(json.revamp);
         setCandidate(json.candidate ?? null);
+        setAlreadyDownloaded(Boolean(json.downloaded));
       } catch (err: any) {
         console.error('Revamp failed:', err);
         setErrorMessage(err.message || 'Could not generate your revamped CV.');
@@ -108,6 +119,10 @@ export const RevampModal: React.FC<RevampModalProps> = ({ jobId, jobTitle, compa
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
+
+      await fetch(`/api/revamp-cv/${jobId}/download`, { method: 'POST' });
+      setAlreadyDownloaded(true);
+      onDownloaded?.();
     } catch (err: any) {
       console.error('CV PDF download failed:', err);
       setDownloadError('Could not generate the PDF. Please try again.');
@@ -143,6 +158,12 @@ export const RevampModal: React.FC<RevampModalProps> = ({ jobId, jobTitle, compa
               <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
               <p className="text-sm text-zinc-400">Rewriting your CV for this role...</p>
               <p className="text-xs text-zinc-600">This can take up to 15-20 seconds</p>
+            </div>
+          ) : quotaExceeded ? (
+            <div className="flex flex-col items-center justify-center py-10 space-y-3 text-center">
+              <Lock className="w-8 h-8 text-amber-400" />
+              <p className="text-sm text-zinc-200 font-medium">You're out of free AI Revamps</p>
+              <p className="text-xs text-zinc-500 max-w-sm">{errorMessage}</p>
             </div>
           ) : errorMessage ? (
             <div className="p-4 bg-red-950/40 border border-red-800/60 rounded-lg text-red-300 text-sm text-center">
@@ -211,6 +232,12 @@ export const RevampModal: React.FC<RevampModalProps> = ({ jobId, jobTitle, compa
                   <p className="text-[11px] text-zinc-500">Highlighted skills were surfaced or reworded for this role.</p>
                 )}
               </div>
+
+              {alreadyDownloaded && (
+                <p className="text-[11px] text-emerald-500 flex items-center gap-1.5">
+                  <Download className="w-3 h-3" /> Already downloaded for this job — you can download again anytime.
+                </p>
+              )}
 
               {downloadError && (
                 <div className="p-3 bg-red-950/40 border border-red-800/60 rounded-lg text-red-300 text-xs text-center">
