@@ -314,13 +314,12 @@ placeholder-slate-500 focus:outline-none focus:border-emerald-500/60"
                   </div>
 
                   <div className="mt-4 flex flex-col sm:flex-row gap-2">
-                    
+                      <a
                       href={job.redirectUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => logApplication(job)}
-                      className="text-xs font-semibold bg-slate-800 text-slate-200 rounded-lg px-3 py-2 hover:bg-slate-700 
-transition-colors flex items-center justify-center gap-1.5"
+                      className="text-xs font-semibold bg-slate-800 text-slate-200 rounded-lg px-3 py-2 hover:bg-slate-700 transition-colors flex items-center justify-center gap-1.5"
                     >
                       <Send className="h-3 w-3" />
                       View & Apply on Their Site
