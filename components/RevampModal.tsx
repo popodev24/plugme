@@ -1,13 +1,21 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useState } from 'react';
-import { X, Sparkles, Loader2, ArrowRight } from 'lucide-react';
+import { X, Sparkles, Loader2, ArrowRight, Download } from 'lucide-react';
+import { pdf } from '@react-pdf/renderer';
+import { RevampedCvPdf, StructuredCv } from '@/components/cv/RevampedCvPdf';
 
 interface CVSection {
   summary: string;
   skills: string[];
   experience: any[];
   education: any[];
+  certifications?: string[];
+}
+
+interface CandidateInfo {
+  fullName: string;
+  email: string;
 }
 
 interface RevampData {
@@ -36,7 +44,10 @@ function scoreColor(score: number) {
 export const RevampModal: React.FC<RevampModalProps> = ({ jobId, jobTitle, company, onClose }) => {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<RevampData | null>(null);
+  const [candidate, setCandidate] = useState<CandidateInfo | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   useEffect(() => {
     async function runRevamp() {
@@ -56,6 +67,7 @@ export const RevampModal: React.FC<RevampModalProps> = ({ jobId, jobTitle, compa
         }
 
         setData(json.revamp);
+        setCandidate(json.candidate ?? null);
       } catch (err: any) {
         console.error('Revamp failed:', err);
         setErrorMessage(err.message || 'Could not generate your revamped CV.');
@@ -69,6 +81,40 @@ export const RevampModal: React.FC<RevampModalProps> = ({ jobId, jobTitle, compa
   const addedSkills = data
     ? data.revamped.skills.filter((s) => !data.original.skills.includes(s))
     : [];
+
+  async function handleDownload() {
+    if (!data) return;
+    setDownloading(true);
+    setDownloadError(null);
+    try {
+      const cv: StructuredCv = {
+        fullName: candidate?.fullName || 'Candidate',
+        email: candidate?.email || undefined,
+        summary: data.revamped.summary,
+        skills: data.revamped.skills,
+        experience: data.revamped.experience as StructuredCv['experience'],
+        education: data.revamped.education as StructuredCv['education'],
+        certifications: data.revamped.certifications,
+      };
+
+      const blob = await pdf(<RevampedCvPdf cv={cv} />).toBlob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const safeName = (cv.fullName || 'CV').replace(/\s+/g, '_');
+      const safeJob = jobTitle.replace(/\s+/g, '_');
+      a.href = url;
+      a.download = `${safeName}_CV_${safeJob}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err: any) {
+      console.error('CV PDF download failed:', err);
+      setDownloadError('Could not generate the PDF. Please try again.');
+    } finally {
+      setDownloading(false);
+    }
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto">
@@ -165,17 +211,42 @@ export const RevampModal: React.FC<RevampModalProps> = ({ jobId, jobTitle, compa
                   <p className="text-[11px] text-zinc-500">Highlighted skills were surfaced or reworded for this role.</p>
                 )}
               </div>
+
+              {downloadError && (
+                <div className="p-3 bg-red-950/40 border border-red-800/60 rounded-lg text-red-300 text-xs text-center">
+                  {downloadError}
+                </div>
+              )}
             </>
           ) : null}
         </div>
 
-        <div className="p-6 border-t border-zinc-800 bg-zinc-900/50 flex justify-end">
+        <div className="p-6 border-t border-zinc-800 bg-zinc-900/50 flex justify-end gap-3">
           <button
             onClick={onClose}
             className="px-4 py-2 text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-white rounded-lg transition"
           >
             Close
           </button>
+          {data && (
+            <button
+              onClick={handleDownload}
+              disabled={downloading}
+              className="px-4 py-2 text-xs font-medium bg-blue-600 hover:bg-blue-500 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-lg transition flex items-center gap-2"
+            >
+              {downloading ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  Preparing PDF...
+                </>
+              ) : (
+                <>
+                  <Download className="w-3.5 h-3.5" />
+                  Download CV
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </div>
