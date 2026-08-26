@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useState } from 'react';
 import {
@@ -267,7 +267,7 @@ export default function FindJobsPage() {
                     className="text-xs font-semibold rounded-lg px-3 py-2 flex items-center justify-center gap-1.5 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/10 transition-colors"
                   >
                     <Sparkles className="h-3 w-3" />
-                    Revamp & Apply with AI
+                    AI Revamp
                   </button>
 
                 </div>
@@ -304,3 +304,4 @@ export default function FindJobsPage() {
     </div>
   );
 }
+
