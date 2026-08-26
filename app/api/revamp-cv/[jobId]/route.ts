@@ -181,12 +181,7 @@ export async function POST(
     // 2.5 If this vacancy was already revamped for this user, return the cached result — no new quota spent
     const { data: existingRevamp, error: existingError } = await supabase
       .from('cv_revamps')
-      .select(
-        'id, original_score, revamped_score, changes_explanation, downloaded_at, ' +
-        'original_summary, revamped_summary, original_skills, revamped_skills, ' +
-        'original_experience, revamped_experience, original_education, revamped_education, ' +
-        'original_certifications, revamped_certifications'
-      )
+      .select('id, original_score, revamped_score, changes_explanation, downloaded_at, original_summary, revamped_summary, original_skills, revamped_skills, original_experience, revamped_experience, original_education, revamped_education, original_certifications, revamped_certifications')
       .eq('user_id', user.id)
       .eq('vacancy_id', vacancy.id)
       .maybeSingle();
