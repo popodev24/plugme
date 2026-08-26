@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+﻿import { NextResponse } from 'next/server';
 import { GoogleGenAI } from '@google/genai';
 import { createAuthServerClient } from '@/lib/auth/supabase-server';
 import { createServerAdminClient } from '@/lib/db/supabase-server';
@@ -275,6 +275,10 @@ Respond ONLY with a JSON object in exactly this shape:
     return NextResponse.json(
       {
         success: true,
+        candidate: {
+          fullName: user.user_metadata?.full_name || user.user_metadata?.first_name || user.user_metadata?.name || '',
+          email: user.email || '',
+        },
         revamp: {
           id: savedRevamp.id,
           originalScore: originalScoring.score,
@@ -285,12 +289,14 @@ Respond ONLY with a JSON object in exactly this shape:
             skills: candidateProfile.skills,
             experience: candidateProfile.experience,
             education: candidateProfile.education,
+            certifications: candidateProfile.certifications,
           },
           revamped: {
             summary: revamped.summary,
             skills: revamped.skills,
             experience: revamped.experience,
             education: revamped.education,
+            certifications: revamped.certifications,
           },
         },
       },
