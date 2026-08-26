@@ -13,6 +13,7 @@ const styles = StyleSheet.create({
   entryHeader: { flexDirection: "row", justifyContent: "space-between", marginBottom: 2 },
   entryTitle: { fontWeight: 700 },
   entryDates: { color: "#666" },
+  entryDescription: { lineHeight: 1.35, marginBottom: 2 },
   bullet: { flexDirection: "row", marginBottom: 2 },
   bulletDot: { width: 10 },
   bulletText: { flex: 1, lineHeight: 1.35 },
@@ -23,25 +24,42 @@ const styles = StyleSheet.create({
   },
 });
 
-type StructuredCv = {
-  fullName: string;
-  email: string;
-  phone: string;
-  location: string;
-  summary: string;
-  experience: { title: string; company: string; dates: string; bullets: string[] }[];
-  education: { qualification: string; institution: string; dates: string }[];
-  skills: string[];
+type ExperienceEntry = {
+  title: string;
+  company: string;
+  startDate?: string;
+  endDate?: string;
+  description: string;
+  highlights?: string[];
 };
+
+type EducationEntry = {
+  degree: string;
+  institution: string;
+  year?: string;
+};
+
+export type StructuredCv = {
+  fullName: string;
+  email?: string;
+  summary: string;
+  skills: string[];
+  experience: ExperienceEntry[];
+  education: EducationEntry[];
+  certifications?: string[];
+};
+
+function dateRange(start?: string, end?: string) {
+  if (!start && !end) return "";
+  return `${start ?? ""} - ${end ?? "Present"}`;
+}
 
 export function RevampedCvPdf({ cv }: { cv: StructuredCv }) {
   return (
     <Document>
       <Page size="A4" style={styles.page}>
         <Text style={styles.name}>{cv.fullName}</Text>
-        <Text style={styles.contact}>
-          {[cv.email, cv.phone, cv.location].filter(Boolean).join("  |  ")}
-        </Text>
+        {cv.email ? <Text style={styles.contact}>{cv.email}</Text> : null}
 
         <Text style={styles.sectionTitle}>Summary</Text>
         <Text style={styles.summary}>{cv.summary}</Text>
@@ -51,12 +69,15 @@ export function RevampedCvPdf({ cv }: { cv: StructuredCv }) {
           <View key={i} style={{ marginBottom: 8 }}>
             <View style={styles.entryHeader}>
               <Text style={styles.entryTitle}>{job.title} — {job.company}</Text>
-              <Text style={styles.entryDates}>{job.dates}</Text>
+              <Text style={styles.entryDates}>{dateRange(job.startDate, job.endDate)}</Text>
             </View>
-            {job.bullets.map((b, j) => (
+            {job.description ? (
+              <Text style={styles.entryDescription}>{job.description}</Text>
+            ) : null}
+            {(job.highlights ?? []).map((h, j) => (
               <View key={j} style={styles.bullet}>
                 <Text style={styles.bulletDot}>•</Text>
-                <Text style={styles.bulletText}>{b}</Text>
+                <Text style={styles.bulletText}>{h}</Text>
               </View>
             ))}
           </View>
@@ -65,10 +86,17 @@ export function RevampedCvPdf({ cv }: { cv: StructuredCv }) {
         <Text style={styles.sectionTitle}>Education</Text>
         {cv.education.map((ed, i) => (
           <View key={i} style={styles.entryHeader}>
-            <Text style={styles.entryTitle}>{ed.qualification} — {ed.institution}</Text>
-            <Text style={styles.entryDates}>{ed.dates}</Text>
+            <Text style={styles.entryTitle}>{ed.degree} — {ed.institution}</Text>
+            <Text style={styles.entryDates}>{ed.year ?? ""}</Text>
           </View>
         ))}
+
+        {cv.certifications && cv.certifications.length > 0 ? (
+          <>
+            <Text style={styles.sectionTitle}>Certifications</Text>
+            <Text style={styles.summary}>{cv.certifications.join(", ")}</Text>
+          </>
+        ) : null}
 
         <Text style={styles.sectionTitle}>Skills</Text>
         <View style={styles.skillsRow}>
