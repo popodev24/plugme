@@ -1,4 +1,4 @@
-import { JobProvider } from './provider.interface';
+﻿import { JobProvider } from './provider.interface';
 import { NormalizedJob, JobSearchParams } from '../types';
 
 /**
@@ -47,9 +47,10 @@ export class AdzunaProvider implements JobProvider {
 
     const country = params.country || 'za';
     const query = encodeURIComponent(params.query || 'developer');
-    const limit = params.limit || 10;
+    const limit = params.limit || 50;
+    const page = params.page || 1;
 
-    const url = `https://api.adzuna.com/v1/api/jobs/${country}/search/1?app_id=${this.appId}&app_key=${this.appKey}&results_per_page=${limit}&what=${query}`;
+    const url = `https://api.adzuna.com/v1/api/jobs/${country}/search/${page}?app_id=${this.appId}&app_key=${this.appKey}&results_per_page=${limit}&what=${query}`;
 
     const response = await fetch(url);
 
@@ -75,7 +76,8 @@ export class AdzunaProvider implements JobProvider {
         description: job.description || '',
         location: job.location?.display_name || 'South Africa',
         salaryRange: salaryRange,
-        redirectUrl: job.redirect_url || ''
+        redirectUrl: job.redirect_url || '',
+        adzunaId: job.id || undefined
       };
     });
   }

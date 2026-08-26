@@ -4,6 +4,7 @@ import { GeminiService } from '@/lib/ai/gemini';
 import { syncJobs } from '@/lib/jobs/sync';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
 
 const JOB_CATEGORIES: string[] = [
   'developer',
@@ -22,6 +23,10 @@ const JOB_CATEGORIES: string[] = [
   'construction',
   'graduate',
 ];
+
+// Stay safely under Adzuna's 250 calls/day free-tier limit.
+const MAX_CALLS_PER_RUN = 20;
+const PAGES_PER_CATEGORY = Math.floor(MAX_CALLS_PER_RUN / JOB_CATEGORIES.length);
 
 export async function GET(req: NextRequest) {
   // Protect this endpoint so only the scheduled cron job (or you,
@@ -44,6 +49,7 @@ export async function GET(req: NextRequest) {
 
   const results: Array<{
     category: string;
+    page: number;
     success: boolean;
     processedCount: number;
     message: string;
@@ -51,43 +57,59 @@ export async function GET(req: NextRequest) {
   }> = [];
 
   let totalProcessed = 0;
+  let totalCallsMade = 0;
   let anyFailure = false;
 
-  for (const category of JOB_CATEGORIES) {
-    try {
-      const result = await syncJobs(provider, aiService, {
-        country: 'za',
-        query: category,
-        limit: 10,
-      });
-
-      results.push({
-        category,
-        success: result.success,
-        processedCount: result.processedCount,
-        message: result.message,
-        error: result.error,
-      });
-
-      if (result.success) {
-        totalProcessed += result.processedCount;
-      } else {
-        anyFailure = true;
+  outer: for (const category of JOB_CATEGORIES) {
+    for (let page = 1; page <= PAGES_PER_CATEGORY; page++) {
+      if (totalCallsMade >= MAX_CALLS_PER_RUN) {
+        break outer;
       }
-    } catch (error: unknown) {
-      anyFailure = true;
-      const errorMessage =
-        error instanceof Error ? error.message : 'Unexpected error during category sync.';
 
-      results.push({
-        category,
-        success: false,
-        processedCount: 0,
-        message: `Sync failed for category "${category}".`,
-        error: errorMessage,
-      });
+      totalCallsMade++;
 
-      console.error(`Unhandled error syncing category "${category}":`, errorMessage);
+      try {
+        const result = await syncJobs(provider, aiService, {
+          country: 'za',
+          query: category,
+          limit: 50,
+          page,
+        });
+
+        results.push({
+          category,
+          page,
+          success: result.success,
+          processedCount: result.processedCount,
+          message: result.message,
+          error: result.error,
+        });
+
+        if (result.success) {
+          totalProcessed += result.processedCount;
+          // If a page comes back with 0 jobs, this category has run dry -
+          // stop paginating it and move to the next category instead of
+          // burning remaining calls on empty pages.
+          if (result.processedCount === 0) {
+            break;
+          }
+        } else {
+          anyFailure = true;
+        }
+      } catch (error: unknown) {
+        anyFailure = true;
+        const errorMessage =
+          error instanceof Error ? error.message : 'Unexpected error during category sync.';
+        results.push({
+          category,
+          page,
+          success: false,
+          processedCount: 0,
+          message: `Sync failed for category "${category}", page ${page}.`,
+          error: errorMessage,
+        });
+        console.error(`Unhandled error syncing category "${category}" page ${page}:`, errorMessage);
+      }
     }
   }
 
@@ -95,7 +117,9 @@ export async function GET(req: NextRequest) {
     {
       success: !anyFailure,
       totalProcessed,
+      totalCallsMade,
       categoriesProcessed: JOB_CATEGORIES.length,
+      pagesPerCategory: PAGES_PER_CATEGORY,
       results,
     },
     { status: anyFailure ? 207 : 200 }

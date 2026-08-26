@@ -1,4 +1,4 @@
-import 'server-only';
+﻿import 'server-only';
 import { JobProvider } from './providers/provider.interface';
 import { AIService } from '../ai/ai.interface';
 import { createServerAdminClient } from '../db/supabase-server';
@@ -55,10 +55,11 @@ export async function syncJobs(
           location: job.location,
           salary_range: job.salaryRange,
           redirect_url: job.redirectUrl,
+          adzuna_id: job.adzunaId,
           embedding: embedding,
         },
         {
-          onConflict: 'title,company_name',
+          onConflict: 'adzuna_id',
         }
       );
 
