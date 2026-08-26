@@ -112,8 +112,8 @@ function isOverloadOrTimeoutError(error: unknown): boolean {
 async function callGeminiWithRetry(
   ai: GoogleGenAI,
   params: Parameters<GoogleGenAI['models']['generateContent']>[0],
-  maxRetries = 3,
-  attemptTimeoutMs = 25000
+  maxRetries = 2,
+  attemptTimeoutMs = 12000
 ): Promise<Awaited<ReturnType<GoogleGenAI['models']['generateContent']>>> {
   let lastError: unknown;
 

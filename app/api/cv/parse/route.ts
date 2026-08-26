@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { processAndSaveCandidateProfile } from '@/lib/cv/parse';
 
+export const maxDuration = 60;
+
 export async function POST() {
   try {
     const result = await processAndSaveCandidateProfile();
