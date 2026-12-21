@@ -1,4 +1,5 @@
-﻿'use client';
+'use client';
+import PasswordInput from '@/components/PasswordInput';
 
 import { createBrowserClient } from '@supabase/ssr';
 import Link from 'next/link';
@@ -66,7 +67,7 @@ export default function LoginPage() {
               required
               className="w-full rounded-xl border border-slate-800 bg-[#05070A] p-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-rose-500/60 transition-colors"
             />
-            <input
+            <PasswordInput
               type="password"
               placeholder="Password"
               value={password}
@@ -74,6 +75,7 @@ export default function LoginPage() {
               required
               className="w-full rounded-xl border border-slate-800 bg-[#05070A] p-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-rose-500/60 transition-colors"
             />
+            <Link href="/forgot-password" className="block text-right text-sm text-rose-400">Forgot password?</Link>
             <button
               type="submit"
               className="w-full rounded-xl bg-rose-600 hover:bg-rose-700 p-2.5 font-semibold text-sm text-white transition-colors shadow-lg shadow-rose-900/30"

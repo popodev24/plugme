@@ -1,4 +1,5 @@
-﻿'use client';
+'use client';
+import PasswordInput from '@/components/PasswordInput';
 
 import { createBrowserClient } from '@supabase/ssr';
 import Link from 'next/link';
@@ -87,7 +88,7 @@ export default function SignUpPage() {
               required
               className="w-full rounded-xl border border-slate-800 bg-[#05070A] p-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-rose-500/60 transition-colors"
             />
-            <input
+            <PasswordInput
               type="password"
               placeholder="Password"
               value={password}
