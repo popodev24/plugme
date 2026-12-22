@@ -340,7 +340,7 @@ export async function GET() {
     const candidateEmbedding = await aiService.generateEmbedding(candidateText);
 
     // 5. Retrieve semantically relevant jobs
-    const { data: matchedJobs, error: matchError } = await supabase.rpc('match_jobs', {
+    const { data: matchedJobs, error: matchError } = await supabase.rpc('match_fresh_jobs', {
       query_embedding: candidateEmbedding,
       match_threshold: 0.20,
       match_count: 20,
