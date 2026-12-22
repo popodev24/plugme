@@ -1,4 +1,4 @@
-﻿import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { AdzunaProvider } from '@/lib/jobs/providers/adzuna';
 import { GeminiService } from '@/lib/ai/gemini';
 import { syncJobs } from '@/lib/jobs/sync';
@@ -60,9 +60,13 @@ export async function GET(req: NextRequest) {
   let totalCallsMade = 0;
   let anyFailure = false;
 
-  outer: for (const category of JOB_CATEGORIES) {
+  const startedAt = Date.now();
+  const start = (Math.floor(startedAt / 86400000) * 7) % JOB_CATEGORIES.length;
+  const todaysOrder = [...JOB_CATEGORIES.slice(start), ...JOB_CATEGORIES.slice(0, start)];
+
+  outer: for (const category of todaysOrder) {
     for (let page = 1; page <= PAGES_PER_CATEGORY; page++) {
-      if (totalCallsMade >= MAX_CALLS_PER_RUN) {
+      if (totalCallsMade >= MAX_CALLS_PER_RUN || Date.now() - startedAt > 250000) {
         break outer;
       }
 

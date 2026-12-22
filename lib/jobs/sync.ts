@@ -44,6 +44,7 @@ export async function syncJobs(
       const contentToEmbed = `${job.title} at ${job.companyName}. Location: ${job.location}. Description: ${job.description}`;
 
       // Generate 768-d embedding
+      await new Promise((resolve) => setTimeout(resolve, 700));
       const embedding = await aiService.generateEmbedding(contentToEmbed);
 
       // Upsert record into Supabase `vacancies` table
