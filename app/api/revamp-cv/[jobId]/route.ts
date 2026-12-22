@@ -1,4 +1,4 @@
-﻿import { NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { GoogleGenAI } from '@google/genai';
 import { createAuthServerClient } from '@/lib/auth/supabase-server';
 import { createServerAdminClient } from '@/lib/db/supabase-server';
@@ -59,7 +59,7 @@ async function generateRevampWithRetry(prompt: string, maxRetries = 2) {
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
       const result = await ai.models.generateContent({
-        model: 'gemini-3.6-flash',
+        model: attempt === 0 ? 'gemini-3.6-flash' : 'gemini-3.5-flash-lite',
         contents: prompt,
         config: {
           responseMimeType: 'application/json',
