@@ -1,4 +1,4 @@
-﻿import 'server-only';
+import 'server-only';
 import { JobProvider } from './providers/provider.interface';
 import { AIService } from '../ai/ai.interface';
 import { createServerAdminClient } from '../db/supabase-server';
@@ -57,6 +57,7 @@ export async function syncJobs(
           redirect_url: job.redirectUrl,
           adzuna_id: job.adzunaId,
           embedding: embedding,
+          last_seen_at: new Date().toISOString(),
         },
         {
           onConflict: 'adzuna_id',
